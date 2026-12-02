@@ -1,7 +1,9 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-app = FastAPI(title="Healthcare Analytics Dashboard API", version="0.1.0")
+from live_store import read_table, refresh_live_data
+
+app = FastAPI(title="Healthcare Analytics Dashboard API", version="0.2.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -11,10 +13,28 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+
 @app.get("/")
 def root():
     return {"message": "Healthcare Analytics API is running"}
 
+
 @app.get("/api/health")
 def health():
     return {"status": "ok"}
+
+
+@app.post("/api/live/refresh")
+def live_refresh():
+    """Fetch fresh data from the FHIR server and store it."""
+    return refresh_live_data()
+
+
+@app.get("/api/live/patients")
+def live_patients():
+    return read_table("live_patients")
+
+
+@app.get("/api/live/conditions")
+def live_conditions():
+    return read_table("live_conditions")
