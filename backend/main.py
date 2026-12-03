@@ -38,3 +38,20 @@ def live_patients():
 @app.get("/api/live/conditions")
 def live_conditions():
     return read_table("live_conditions")
+
+
+from sqlalchemy import text as sql_text
+import pandas as pd
+from live_store import engine
+
+
+@app.get("/api/admissions/summary")
+def admissions_summary():
+    """Number of admissions, average bill and stay per medical condition."""
+    query = (
+        "SELECT medical_condition, COUNT(*) AS cases, "
+        "ROUND(AVG(billing_amount),2) AS avg_bill, "
+        "ROUND(AVG(length_of_stay),1) AS avg_stay "
+        "FROM admissions GROUP BY medical_condition ORDER BY cases DESC"
+    )
+    return pd.read_sql(query, engine).to_dict(orient="records")
