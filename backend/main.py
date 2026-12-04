@@ -1,10 +1,28 @@
+import asyncio
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from analytics import router as analytics_router
-from live_store import read_table, refresh_live_data
+from live_store import live_overview, read_table, safe_refresh, STATE
 
-app = FastAPI(title="Healthcare Analytics Dashboard API", version="0.3.0")
+
+async def auto_refresh():
+    """Background task: fetch new FHIR data every 60 seconds."""
+    while True:
+        await asyncio.to_thread(safe_refresh)
+        await asyncio.sleep(60)
+
+
+@asynccontextmanager
+async def lifespan(app):
+    task = asyncio.create_task(auto_refresh())
+    yield
+    task.cancel()
+
+
+app = FastAPI(title="Healthcare Analytics Dashboard API", version="0.4.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -29,8 +47,14 @@ def health():
 
 @app.post("/api/live/refresh")
 def live_refresh():
-    """Fetch fresh data from the FHIR server and store it."""
-    return refresh_live_data()
+    """Fetch fresh data from the FHIR server now."""
+    result = safe_refresh()
+    return result or {"error": STATE["last_error"]}
+
+
+@app.get("/api/live/overview")
+def live_summary():
+    return live_overview()
 
 
 @app.get("/api/live/patients")

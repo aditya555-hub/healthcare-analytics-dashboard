@@ -1,3 +1,4 @@
+import LiveMonitor from "./LiveMonitor";
 import { useEffect, useState } from "react";
 import axios from "axios";
 import {
@@ -55,7 +56,7 @@ function Select({ label, value, options, onChange }) {
   );
 }
 
-export default function App() {
+function Analytics() {
   const [options, setOptions] = useState({ conditions: [], years: [], genders: [] });
   const [filters, setFilters] = useState({ condition: "", year: "", gender: "" });
   const [data, setData] = useState(null);
@@ -148,6 +149,30 @@ export default function App() {
           </div>
         </>
       )}
+    </div>
+  );
+}
+
+
+
+export default function App() {
+  const [tab, setTab] = useState("analytics");
+  const btn = (key, label) => (
+    <button
+      onClick={() => setTab(key)}
+      className={`px-4 py-2 rounded-lg text-sm ${tab === key ? "bg-teal-600" : "bg-slate-800 hover:bg-slate-700"}`}
+    >
+      {label}
+    </button>
+  );
+
+  return (
+    <div className="min-h-screen bg-slate-900 text-white">
+      <div className="flex gap-2 px-6 pt-6">
+        {btn("analytics", "Analytics")}
+        {btn("live", "Live Monitor")}
+      </div>
+      {tab === "analytics" ? <Analytics /> : <div className="p-6"><LiveMonitor /></div>}
     </div>
   );
 }
