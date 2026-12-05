@@ -1,5 +1,6 @@
 import LiveMonitor from "./LiveMonitor";
 import Predict from "./Predict";
+import Login from "./Login";
 import { useEffect, useState } from "react";
 import axios from "axios";
 import {
@@ -156,27 +157,89 @@ function Analytics() {
 
 
 
+const TABS = [
+  ["analytics", "Analytics", ["admin", "doctor", "analyst"]],
+  ["live", "Live Monitor", ["admin", "doctor", "analyst"]],
+  ["predict", "Risk Prediction", ["admin", "doctor"]],
+];
+
 export default function App() {
+  const [session, setSession] = useState(() => {
+    const saved = localStorage.getItem("session");
+    if (!saved) return null;
+    const s = JSON.parse(saved);
+    axios.defaults.headers.common.Authorization = `Bearer ${s.token}`;
+    return s;
+  });
   const [tab, setTab] = useState("analytics");
-  const btn = (key, label) => (
-    <button
-      onClick={() => setTab(key)}
-      className={`px-4 py-2 rounded-lg text-sm ${tab === key ? "bg-teal-600" : "bg-slate-800 hover:bg-slate-700"}`}
-    >
-      {label}
-    </button>
-  );
+
+  const logout = () => {
+    localStorage.removeItem("session");
+    delete axios.defaults.headers.common.Authorization;
+    setSession(null);
+  };
+
+  const login = (data) => {
+    const s = { token: data.access_token, username: data.username, role: data.role };
+    localStorage.setItem("session", JSON.stringify(s));
+    axios.defaults.headers.common.Authorization = `Bearer ${s.token}`;
+    setSession(s);
+    setTab("analytics");
+  };
+
+  // If the session expires, go back to the login page
+  useEffect(() => {
+    const id = axios.interceptors.response.use(
+      (r) => r,
+      (err) => {
+        if (err.response?.status === 401 && !err.config.url.includes("/auth/login")) logout();
+        return Promise.reject(err);
+      }
+    );
+    return () => axios.interceptors.response.eject(id);
+  }, []);
+
+  const exportCsv = async () => {
+    const r = await axios.get("http://127.0.0.1:8000/api/export/admissions.csv", { responseType: "blob" });
+    const url = URL.createObjectURL(r.data);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "admissions_export.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  if (!session) return <Login onLogin={login} />;
+
+  const canExport = ["admin", "analyst"].includes(session.role);
 
   return (
     <div className="min-h-screen bg-slate-900 text-white">
-      <div className="flex gap-2 px-6 pt-6">
-        {btn("analytics", "Analytics")}
-        {btn("live", "Live Monitor")}
-        {btn("predict", "Risk Prediction")}
+      <div className="flex flex-wrap items-center gap-2 px-6 pt-6">
+        {TABS.filter(([, , roles]) => roles.includes(session.role)).map(([key, label]) => (
+          <button
+            key={key}
+            onClick={() => setTab(key)}
+            className={`px-4 py-2 rounded-lg text-sm ${tab === key ? "bg-teal-600" : "bg-slate-800 hover:bg-slate-700"}`}
+          >
+            {label}
+          </button>
+        ))}
+        <div className="ml-auto flex items-center gap-3 text-sm">
+          {canExport && (
+            <button onClick={exportCsv} className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700">
+              Export CSV
+            </button>
+          )}
+          <span className="text-slate-400">{session.username} ({session.role})</span>
+          <button onClick={logout} className="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700">
+            Logout
+          </button>
+        </div>
       </div>
-          {tab === "analytics" && <Analytics />}
-          {tab === "live" && <div className="p-6"><LiveMonitor /></div>}
-          {tab === "predict" && <div className="p-6"><Predict /></div>}
+      {tab === "analytics" && <Analytics />}
+      {tab === "live" && <div className="p-6"><LiveMonitor /></div>}
+      {tab === "predict" && <div className="p-6"><Predict /></div>}
     </div>
   );
 }

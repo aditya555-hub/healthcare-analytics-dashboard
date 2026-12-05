@@ -1,12 +1,15 @@
 import asyncio
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from analytics import router as analytics_router
+from auth import get_current_user, init_users, require_roles
+from auth import router as auth_router
+from export import router as export_router
+from live_store import STATE, live_overview, read_table, safe_refresh
 from predict import router as predict_router
-from live_store import live_overview, read_table, safe_refresh, STATE
 
 
 async def auto_refresh():
@@ -18,12 +21,13 @@ async def auto_refresh():
 
 @asynccontextmanager
 async def lifespan(app):
+    init_users()
     task = asyncio.create_task(auto_refresh())
     yield
     task.cancel()
 
 
-app = FastAPI(title="Healthcare Analytics Dashboard API", version="0.4.0", lifespan=lifespan)
+app = FastAPI(title="Healthcare Analytics Dashboard API", version="0.5.0", lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
@@ -33,8 +37,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-app.include_router(analytics_router)
-app.include_router(predict_router)
+logged_in = [Depends(get_current_user)]
+
+app.include_router(auth_router)  # login is public
+app.include_router(analytics_router, dependencies=logged_in)
+app.include_router(predict_router, dependencies=[Depends(require_roles("admin", "doctor"))])
+app.include_router(export_router)  # has its own role check
 
 
 @app.get("/")
@@ -47,23 +55,22 @@ def health():
     return {"status": "ok"}
 
 
-@app.post("/api/live/refresh")
+@app.post("/api/live/refresh", dependencies=logged_in)
 def live_refresh():
-    """Fetch fresh data from the FHIR server now."""
     result = safe_refresh()
     return result or {"error": STATE["last_error"]}
 
 
-@app.get("/api/live/overview")
+@app.get("/api/live/overview", dependencies=logged_in)
 def live_summary():
     return live_overview()
 
 
-@app.get("/api/live/patients")
+@app.get("/api/live/patients", dependencies=logged_in)
 def live_patients():
     return read_table("live_patients")
 
 
-@app.get("/api/live/conditions")
+@app.get("/api/live/conditions", dependencies=logged_in)
 def live_conditions():
     return read_table("live_conditions")

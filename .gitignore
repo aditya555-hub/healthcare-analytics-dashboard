@@ -4,3 +4,4 @@ __pycache__/
 .env
 *.db
 data/*.csv
+backend/secret.key
