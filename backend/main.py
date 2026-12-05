@@ -5,6 +5,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from analytics import router as analytics_router
+from predict import router as predict_router
 from live_store import live_overview, read_table, safe_refresh, STATE
 
 
@@ -33,6 +34,7 @@ app.add_middleware(
 )
 
 app.include_router(analytics_router)
+app.include_router(predict_router)
 
 
 @app.get("/")

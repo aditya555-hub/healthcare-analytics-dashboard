@@ -1,4 +1,5 @@
 import LiveMonitor from "./LiveMonitor";
+import Predict from "./Predict";
 import { useEffect, useState } from "react";
 import axios from "axios";
 import {
@@ -10,7 +11,7 @@ const API = "http://127.0.0.1:8000/api";
 const COLORS = ["#14b8a6", "#6366f1", "#f59e0b", "#ef4444", "#10b981", "#3b82f6"];
 const tip = { contentStyle: { background: "#1e293b", border: "none", borderRadius: 8, color: "#fff" } };
 const axis = { stroke: "#94a3b8", fontSize: 12 };
-const fmt = (n) => (n == null ? "-" : Number(n).toLocaleString("en-IN"));
+const fmt = (n) => (n == null ? "-" : Number(n).toLocaleString("en-US"));
 
 function Kpi({ label, value }) {
   return (
@@ -171,8 +172,11 @@ export default function App() {
       <div className="flex gap-2 px-6 pt-6">
         {btn("analytics", "Analytics")}
         {btn("live", "Live Monitor")}
+        {btn("predict", "Risk Prediction")}
       </div>
-      {tab === "analytics" ? <Analytics /> : <div className="p-6"><LiveMonitor /></div>}
+          {tab === "analytics" && <Analytics />}
+          {tab === "live" && <div className="p-6"><LiveMonitor /></div>}
+          {tab === "predict" && <div className="p-6"><Predict /></div>}
     </div>
   );
 }
