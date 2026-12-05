@@ -5,3 +5,4 @@ __pycache__/
 *.db
 data/*.csv
 backend/secret.key
+.pytest_cache/
