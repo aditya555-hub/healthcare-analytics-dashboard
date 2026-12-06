@@ -13,6 +13,28 @@ A full-stack web application that analyzes hospital admission data, monitors liv
 - **Export:** CSV download without patient names, for admin and analyst roles
 - **Testing:** 13 automated tests (pytest) and a manual test table
 
+## Screenshots
+
+**Login**
+
+<img src="docs/screenshots/01-login.png" alt="Login page" width="600">
+
+**Analytics dashboard**
+
+<img src="docs/screenshots/02-analytics.png" alt="Analytics dashboard" width="800">
+
+**Live Monitor (HL7 FHIR)**
+
+<img src="docs/screenshots/04-live.png" alt="Live Monitor" width="800">
+
+**Risk prediction**
+
+<img src="docs/screenshots/05-predict.png" alt="Risk prediction" width="800">
+
+**Automated tests**
+
+<img src="docs/screenshots/07-tests.png" alt="Test results" width="700">
+
 ## Tech stack
 
 | Layer | Tools |
